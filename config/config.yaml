@@ -1,0 +1,21 @@
+app:
+  name: "Surgical Data Pipeline"
+  version: "0.1.0"
+
+database:
+  pool_size: 5
+  pool_recycle: 3600
+  echo: false  # SQLAlchemy query logging (set to true for debugging)
+
+http:
+  timeout: 30
+  max_retries: 3
+  backoff_factor: 2
+
+logging:
+  level: INFO
+  format: json  # or 'console' for development
+  retention_days: 30
+
+storage:
+  staging_retention_days: 90

@@ -1,0 +1,180 @@
+sources:
+  pos:
+    name: "Provider of Services (POS) File"
+    enabled: true
+    source_type: "DOWNLOAD"
+    base_url: "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/provider-of-services-file-hospital-non-hospital-facilities"
+    description: "CMS Provider of Services file - facility characteristics including ownership for VA tagging"
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "QUARTERLY"
+    notes: "Used for VA vs commercial tagging via ownership field (code 07 = VA)"
+
+  cms_mpop:
+    name: "CMS Medicare Physician & Other Practitioners"
+    enabled: true
+    source_type: "API"
+    base_url: "https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service"
+    description: "Medicare Part B procedure volumes and payments by provider and service"
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Use SODA API with pagination; filter for surgical procedures (CPT 10000-69999)"
+
+  definitive_healthcare:
+    name: "Definitive Healthcare Hospital Export"
+    enabled: true
+    source_type: "FILE"
+    file_path: "surgical_data/Hospital_export_for_Data_project.csv"
+    description: "Definitive Healthcare hospital data enrichment - OR count, EHR system, IDN affiliation, estimated annual surgeries"
+    scopes: ["OR_UTILIZATION", "CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Local CSV export from Definitive Healthcare. Replace the file and re-run to refresh. Join key: Provider Number (CCN), fallback NPI."
+
+  va_surgical_facilities:
+    name: "VA Surgical Facilities Reference"
+    enabled: true
+    source_type: "SCRAPE+API"
+    base_url: "https://www.va.gov/health/surgery/"
+    description: "VHA Invasive Procedure Complexity designations joined with HIFLD station numbers. Authoritative list of VA hospitals that perform surgery."
+    scopes: ["OR_UTILIZATION", "CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Scrapes va.gov/health/surgery/ for complexity tiers, downloads HIFLD ArcGIS data for station numbers, joins on city+state."
+
+  cms_inpatient_hospital:
+    name: "CMS Medicare Inpatient Hospitals by Provider and Service"
+    enabled: true
+    source_type: "API"
+    base_url: "https://data.cms.gov/provider-summary-by-type-of-service/medicare-inpatient-hospitals/medicare-inpatient-hospitals-by-provider-and-service"
+    api_url: "https://data.cms.gov/data-api/v1/dataset/690ddc6c-2767-4618-b277-420ffb2bf27c/data"  # FY 2023
+    reporting_year: 2023
+    description: "Medicare inpatient hospital discharge volumes by MS-DRG and hospital (CCN). Covers all Medicare-billing hospitals — VA and commercial."
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Join key: Rndrng_Prvdr_CCN → facilities.ccn. Set api_url before collecting."
+
+  cms_outpatient_hospital:
+    name: "CMS Medicare Outpatient Hospitals by Provider and Service"
+    enabled: true
+    source_type: "API"
+    base_url: "https://data.cms.gov/provider-summary-by-type-of-service/medicare-outpatient-hospitals/medicare-outpatient-hospitals-by-provider-and-service"
+    api_url: "https://data.cms.gov/data-api/v1/dataset/ccbc9a44-40d4-46b4-a709-5caa59212e50/data"  # CY 2023
+    reporting_year: 2023
+    description: "Medicare outpatient hospital service volumes by APC and hospital (CCN). Covers all Medicare-billing hospitals — VA and commercial."
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Join key: Rndrng_Prvdr_CCN → facilities.ccn. Set api_url before collecting."
+
+  apc_taxonomy:
+    name: "CMS OPPS Final Rule Addendum A - APC Taxonomy"
+    enabled: true
+    source_type: "DOWNLOAD"
+    zip_url: "https://www.cms.gov/files/zip/2023-nfrm-opps-addenda.zip"
+    description: "Authoritative APC surgical/non-surgical classification from CMS OPPS Final Rule Addendum A status indicators. Updates is_surgical on APC procedure codes. Run after cms_outpatient_hospital."
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Update zip_url each year when CMS publishes new OPPS Final Rule (typically November). Surgical SIs: T, S, J1, J2."
+
+  drg_taxonomy:
+    name: "CMS IPPS Final Rule Table 5 - DRG Taxonomy"
+    enabled: true
+    source_type: "DOWNLOAD"
+    zip_url: "https://www.cms.gov/files/zip/fy2023-ipps-fr-table-5.zip"
+    description: "Authoritative MS-DRG surgical/medical partition from CMS IPPS Final Rule Table 5. Updates is_surgical on DRG procedure codes. Run after cms_inpatient_hospital."
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    notes: "Update zip_url each year when CMS publishes the new IPPS Final Rule. FY2024: fy2024-ipps-fr-table-5.zip"
+
+  hospital_compare:
+    name: "CMS Hospital Compare / Care Compare Quality Metrics"
+    enabled: true
+    source_type: "DOWNLOAD"
+    base_url: "https://data.cms.gov/provider-data/topics/hospitals"
+    reporting_year: 2023
+    description: >
+      CMS Care Compare surgical quality measures: PSI-90 (patient safety composite),
+      hip/knee complication rates, and HAI surgical site infections (HAI-3, HAI-4).
+      Loads into complications table. Enables quality narrative for pre-Snapshot.
+    scopes: ["COMPLICATIONS"]
+    update_frequency: "QUARTERLY"
+    # ── How to get the download URLs ────────────────────────────────────────────
+    # 1. Go to https://data.cms.gov/provider-data/topics/hospitals
+    # 2. Click "Download all" → extract ZIP → find CSV files inside
+    # 3. Paste the direct-download ZIP URLs below, OR point to local extracted CSVs
+    # 4. CMS refreshes quarterly (Jan, Apr, Jul, Oct)
+    #
+    # Option A: Download current ZIPs directly (URLs change each release)
+    #   csv_zip_url_complications: "https://data.cms.gov/provider-data/sites/default/files/resources/{hash}/Complications_and_Deaths-Hospital.zip"
+    #   csv_zip_url_hai: "https://data.cms.gov/provider-data/sites/default/files/resources/{hash}/Healthcare_Associated_Infections-Hospital.zip"
+    #
+    # Option B: Use the stable archival flat-file download (recommended)
+    #   Visit: https://data.cms.gov/provider-data/archived-data/hospitals
+    #   Download the most recent archive and extract CSV paths to set below.
+    #
+    # Current URLs (FY2024 Q1 release — update as needed):
+    csv_zip_url_complications: "https://data.cms.gov/provider-data/sites/default/files/resources/6af7c44d77436e5a1caac3ce39a83fe9_1770163566/Complications_and_Deaths-Hospital.csv"
+    csv_zip_url_hai: "https://data.cms.gov/provider-data/sites/default/files/resources/43825e12dc0c923df9ba5cbdf473c9d5_1770163586/Healthcare_Associated_Infections-Hospital.csv"
+    notes: >
+      Update csv_zip_url_complications and csv_zip_url_hai each quarter.
+      If direct URLs fail, download from https://data.cms.gov/provider-data/topics/hospitals
+      and use local file paths (file:// URLs not supported — copy to project dir and
+      reference via a custom extract override).
+
+  hcris:
+    name: "CMS HCRIS Hospital Cost Reports — OR Cost Center"
+    enabled: true
+    source_type: "DOWNLOAD"
+    base_url: "https://www.cms.gov/Research-Statistics-Data-and-Systems/Downloadable-Public-Use-Files/Cost-Reports/Hospital-2010-form"
+    fiscal_year: 2022
+    description: >
+      CMS HCRIS Hospital Form 2552-10 annual data. Extracts Operating Room cost
+      center (line 36) from Worksheet A and Worksheet S-3 Part I. Loads all-payer
+      OR labor, supply, and total costs into facility_costs table. Enables
+      cost-per-case and contribution margin calculations for pre-Snapshot.
+    scopes: ["COST"]
+    update_frequency: "ANNUAL"
+    # ── URL instructions ─────────────────────────────────────────────────────
+    # CMS HCRIS Hospital (2552-10) files are published ~18 months after fiscal year end.
+    # FY2022 data → available ~spring 2024.
+    # Download page: https://www.cms.gov/Research-Statistics-Data-and-Systems/
+    #                Downloadable-Public-Use-Files/Cost-Reports/Hospital-2010-form
+    # ZIP contains: HOSP10_RPT_YYYY.CSV (headers) and HOSP10_NMRC_YYYY.CSV (worksheet data)
+    # ⚠ WARNING: NMRC file is 500MB–1.5GB uncompressed. Allow 5–10 min for extract.
+    zip_url: "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2022.ZIP"
+    notes: >
+      Update zip_url each year. FY2023 data typically available spring 2025 at
+      https://www.cms.gov/files/zip/hosp10fy2023.zip. The NMRC file is large —
+      the collector reads it in 200k-row chunks and only keeps OR cost center rows.
+
+  ahrq_hcup:
+    name: "AHRQ HCUP State Surgical Benchmarks"
+    enabled: true
+    source_type: "DERIVED"
+    base_url: "https://hcup-us.ahrq.gov/"
+    reporting_year: 2022
+    description: >
+      Produces state-level all-payer surgical discharge benchmarks for all 50 states.
+      Default mode (derive) scales our existing Medicare FFS volumes to all-payer
+      using published state-level Medicare penetration rates (AHRQ NIS 2022 + AHA).
+      Optional nis_excel mode downloads AHRQ NIS summary Excel for national validation.
+      Loads into state_surgical_benchmarks table. Replaces crude 3-4x Medicare
+      multiplier with state-specific estimates (range: 1.8x FL to 2.6x UT).
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "ANNUAL"
+    # mode: "derive"      — use existing Medicare data + state Medicare penetration rates (default)
+    # mode: "nis_excel"   — also download AHRQ NIS national Excel for ratio validation
+    mode: "derive"
+    # nis_excel_url: "https://www.hcup-us.ahrq.gov/db/nation/nis/tools/NIS_2022_Summary.xlsx"
+    notes: >
+      Derive mode requires no external downloads — runs entirely from our DB.
+      To use nis_excel mode: set mode=nis_excel and provide nis_excel_url pointing
+      to an AHRQ NIS summary Excel file. Check https://www.hcup-us.ahrq.gov/db/nation/nis/
+      for current year Excel downloads. Hospital-level all-payer data (HCUP SID)
+      requires state-by-state data use agreements — not implemented here.
+
+  medicaid:
+    name: "data.medicaid.gov Procedures"
+    enabled: false  # Phase 2
+    source_type: "API"
+    base_url: "https://data.medicaid.gov/"
+    description: "Medicaid procedure utilization data"
+    scopes: ["CASE_VOLUME"]
+    update_frequency: "QUARTERLY"

@@ -1,0 +1,28 @@
+schedules:
+  pos:
+    frequency: monthly
+    day_of_month: 1
+    hour: 2
+    timezone: "America/New_York"
+    enabled: false  # Enable after Phase 1 validation
+
+  cms_mpop:
+    frequency: monthly
+    day_of_month: 5
+    hour: 2
+    timezone: "America/New_York"
+    enabled: false  # Enable after Phase 1 validation
+
+  hospital_compare:
+    frequency: monthly
+    day_of_month: 10
+    hour: 3
+    timezone: "America/New_York"
+    enabled: false  # Phase 2
+
+  hcris:
+    frequency: monthly
+    day_of_month: 15
+    hour: 3
+    timezone: "America/New_York"
+    enabled: false  # Phase 2

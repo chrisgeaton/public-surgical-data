@@ -1,0 +1,69 @@
+[project]
+name = "surgical-data-pipeline"
+version = "0.1.0"
+description = "Federal surgical data collection pipeline for LiveData"
+requires-python = ">=3.13"
+dependencies = [
+    # Database
+    "psycopg[binary]>=3.2.0",       # PostgreSQL adapter (modern psycopg3)
+    "sqlalchemy>=2.0.0",            # ORM and query builder
+
+    # CLI and configuration
+    "click>=8.1.0",                 # CLI framework
+    "pyyaml>=6.0",                  # YAML config parsing
+    "python-dotenv>=1.0.0",         # .env file support
+
+    # Data handling
+    "pydantic>=2.0.0",              # Data validation
+    "pandas>=2.2.0",                # Data manipulation
+    "openpyxl>=3.1.0",             # Excel (.xlsx) parsing for CMS table downloads
+
+    # HTTP and scheduling
+    "httpx>=0.27.0",                # Modern HTTP client
+    "tenacity>=8.2.0",              # Retry logic
+    "apscheduler>=3.10.0",          # Job scheduling (for future phases)
+
+    # Logging
+    "structlog>=24.1.0",            # Structured logging
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "respx>=0.21.0",                # Mock httpx requests
+    "black>=24.0.0",
+    "ruff>=0.3.0",                  # Fast linter
+    "mypy>=1.8.0",
+]
+
+[project.scripts]
+surgical-data = "surgical_data.cli:main"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_backend"
+
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "I", "N", "W"]
+
+[tool.mypy]
+python_version = "3.13"
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+markers = [
+    "unit: Unit tests (fast, no external dependencies)",
+    "integration: Integration tests (slower, may need database)",
+]
+addopts = "--verbose --cov=surgical_data --cov-report=term-missing"
