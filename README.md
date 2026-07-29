@@ -57,7 +57,7 @@ Automatic identification of VA facilities using POS ownership code `07`, cross-r
 
 ### Data Quality & Lineage
 
-Every collection creates a `collection_runs` record tracking records extracted, validated, loaded, and rejected. Ambiguous records are flagged with structured error logs rather than silently passed through. JSONB staging preserves raw source data before transformation, enabling audit trail and replay without re-downloading.
+Every collection creates a `collection_runs` record tracking records extracted, validated, loaded, and rejected. Ambiguous records are flagged with structured error logs rather than silently passed through. The schema defines JSONB staging tables intended for an audit-and-replay layer; today each record carries its raw source context in a JSONB metadata column, and populating the dedicated staging tables is a planned next step.
 
 ### CLI Interface
 
@@ -79,7 +79,7 @@ flowchart TD
     B --> C["Federal Sources\nCMS APIs · CMS Downloads\nAHRQ · va.gov · HIFLD"]
     B --> D["PostgreSQL\n18-table schema\nFacilities · Volumes · Quality · Costs · Workforce"]
     C --> E["Pydantic Validation\nRecord-level type enforcement\nField constraints + coercion"]
-    E --> F["JSONB Staging\nRaw source preserved\nAudit trail + replay"]
+    E --> F["Raw context\nRetained per record\n(JSONB metadata column)"]
     F --> D
     B --> G["Collection Runs\nLineage tracking\nExtracted · Loaded · Rejected counts"]
     G --> D
@@ -92,8 +92,8 @@ flowchart TD
 **1. Template method pattern for consistent ETL**
 Every collector follows the same pipeline enforced by the abstract base class. All 10 sources have identical error handling, logging, and run tracking behavior. Adding a new source is writing one class — not building new infrastructure.
 
-**2. JSONB staging before transformation**
-Raw data is stored as JSONB in staging tables before being transformed into the core schema. If a source format changes, the staging layer can be replayed without re-downloading. The original bytes are always preserved.
+**2. Raw context preserved for lineage**
+Each record keeps its raw source context in a JSONB metadata column, so a transformed row can always be traced back to what the source actually returned. The schema also defines dedicated JSONB staging tables for a fuller replay-without-re-downloading layer; wiring the collectors to populate them is a planned next step rather than something the pipeline does today.
 
 **3. Idempotent upserts throughout**
 All loads use `INSERT ... ON CONFLICT DO UPDATE` with natural keys (CCN, NPI, etc.). Safe to re-run any collection without duplication. This matters for annual data refreshes where only a subset of records change.
